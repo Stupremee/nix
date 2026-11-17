@@ -9,7 +9,12 @@ export type Control =
   | { kind: "segments"; entity: string; label: string }
   | { kind: "press"; entity: string; label: string }
   | { kind: "facts"; rows: readonly (readonly [string, string])[] }
-  | { kind: "history"; links: readonly (readonly [string, string])[] };
+  | { kind: "history"; links: readonly (readonly [string, string])[] }
+  | { kind: "fold"; label: string; controls: readonly Control[] };
+
+function flat(controls: readonly Control[]): Control[] {
+  return controls.flatMap((c) => (c.kind === "fold" ? flat(c.controls) : [c]));
+}
 
 export interface SheetContent {
   title: string;
@@ -38,6 +43,7 @@ export const SHEET_CSS = `
   .facts span:nth-child(odd) { color: var(--secondary-text-color); }
   .facts span:nth-child(even) { font-variant-numeric: tabular-nums; font-weight: 600; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .fold { margin-top: 16px; border: 0; background: none; color: var(--secondary-text-color); font: inherit; font-size: 12px; padding: 0; cursor: pointer; }
   .links button { border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12px; cursor: pointer; }
   .sheet-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; font-size: 12px; color: var(--secondary-text-color); }
   .sheet-foot button { border: 0; background: var(--primary-color); color: var(--text-primary-color, #fff); border-radius: 10px; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
@@ -45,6 +51,7 @@ export const SHEET_CSS = `
 
 export class Sheet {
   private readonly pending = new Map<string, string | number>();
+  private readonly unfolded = new Set<string>();
   private content?: SheetContent;
   private hass?: HomeAssistant;
 
@@ -60,6 +67,7 @@ export class Sheet {
     this.content = content;
     this.hass = hass;
     this.pending.clear();
+    this.unfolded.clear();
     this.render();
     this.dialog.showModal();
   }
@@ -116,6 +124,11 @@ export class Sheet {
         return `<div class="ctl"><button class="press" data-press="${control.entity}">${escape(control.label)}</button></div>`;
       case "facts":
         return `<div class="ctl facts">${control.rows.map(([k, v]) => `<span>${escape(k)}</span><span>${escape(v)}</span>`).join("")}</div>`;
+      case "fold": {
+        const open = this.unfolded.has(control.label);
+        const inner = open ? control.controls.map((c) => this.renderControl(c, hass)).join("") : "";
+        return `<button class="fold" data-fold="${escape(control.label)}">${open ? "▾" : "▸"} ${escape(control.label)}</button>${inner}`;
+      }
       case "history":
         return `<div class="ctl"><div class="ctl-label">Verlauf</div><div class="links">${control.links
           .map(([label, entity]) => `<button data-more="${entity}">${escape(label)}</button>`)
@@ -127,8 +140,9 @@ export class Sheet {
     const target = (event.target as HTMLElement).closest<HTMLElement>("button");
     if (event.target === this.dialog) return this.dialog.close();
     if (!target || !this.hass) return;
-    const { step, delta, select, option, press, more } = target.dataset;
+    const { step, delta, select, option, press, more, fold } = target.dataset;
     if (target.hasAttribute("data-close")) this.dialog.close();
+    else if (fold !== undefined) this.toggle(fold);
     else if (step && delta) this.step(step, Number(delta));
     else if (select && option !== undefined) this.setPending(select, option);
     else if (press) void this.hass.callService("button", "press", { entity_id: press });
@@ -138,9 +152,15 @@ export class Sheet {
     }
   }
 
+  private toggle(label: string): void {
+    if (!this.unfolded.delete(label)) this.unfolded.add(label);
+    this.render();
+  }
+
   private step(entityId: string, direction: number): void {
     const entity = this.current(entityId);
-    const control = this.content?.controls(this.hass!).find((c) => c.kind === "stepper" && c.entity === entityId);
+    const controls = this.content ? flat(this.content.controls(this.hass!)) : [];
+    const control = controls.find((c) => c.kind === "stepper" && c.entity === entityId);
     if (!entity || control?.kind !== "stepper") return;
     const min = entity.attributes.min ?? -Infinity;
     const max = entity.attributes.max ?? Infinity;

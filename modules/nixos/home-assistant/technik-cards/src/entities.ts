@@ -34,7 +34,21 @@ export const HEAT_PUMP = {
   condenserOut: "sensor.ovum_condenser_outlet",
   runtime: "sensor.ovum_compressor_runtime",
   pvStatus: "select.ovum_ems_pv_status",
+  /** Whether the Ovum lets PV raise hot water and heating; see PV_RELEASE. */
+  pvReleaseHotWater: "sensor.ovum_pv_release_heat_pump_hot_water",
+  pvReleaseHeating: "sensor.ovum_pv_release_heat_pump_heating",
 } as const;
+
+/** Short labels for the Ovum's PV release states. */
+export const PV_RELEASE: Record<string, string> = {
+  not_configured: "aus",
+  disabled: "aus",
+  waiting: "wartet",
+  released: "frei",
+  no_demand: "kein Bedarf",
+  too_warm: "zu warm",
+  serving: "läuft",
+};
 
 export const EMS = {
   enabled: "switch.ovum_pv_surplus",
@@ -54,6 +68,10 @@ export const TANK = {
   hotWaterTarget: "number.ovum_hot_water_target",
   hotWaterTargetPv: "number.ovum_hot_water_target_with_pv",
   bufferTargetPv: "number.ovum_buffer_target_with_pv",
+  hotWaterDemand: "sensor.ovum_hot_water_demand",
+  bufferCharge: "sensor.ovum_buffer_charge",
+  circulation: "sensor.ovum_circulation_temperature",
+  circulationPump: "binary_sensor.ovum_circulation_pump",
 } as const;
 
 export const ROD = {
@@ -71,40 +89,42 @@ export const ROD = {
 } as const;
 
 export interface Circuit {
-  key: "hk1" | "hk2";
+  key: `hk${1 | 2 | 3}`;
   label: string;
   name: string;
   flow: string;
   flowTarget: string;
-  room?: string;
+  room: string;
   roomTarget: string;
   mode: string;
   pvRaise: string;
   pvLower: string;
+  heatingLimit: string;
+  holiday: string;
+  holidayFlow: string;
+  fixedMode: string;
+  fixedFlow: string;
 }
 
-export const CIRCUITS: readonly Circuit[] = [
-  {
-    key: "hk1",
-    label: "HK1",
-    name: "Löwenzahn",
-    flow: "sensor.ovum_heating_circuit_1_flow_temperature",
-    flowTarget: "sensor.ovum_heating_circuit_1_flow_target",
-    room: "sensor.ovum_heating_circuit_1_room_temperature",
-    roomTarget: "number.ovum_heating_circuit_1_room_target",
-    mode: "select.ovum_heating_circuit_1_mode",
-    pvRaise: "number.ovum_heating_circuit_1_pv_raise",
-    pvLower: "number.ovum_heating_circuit_1_pv_reduction",
-  },
-  {
-    key: "hk2",
-    label: "HK2",
-    name: "Rosenrot",
-    flow: "sensor.ovum_heating_circuit_2_flow_temperature",
-    flowTarget: "sensor.ovum_heating_circuit_2_flow_target",
-    roomTarget: "number.ovum_heating_circuit_2_room_target",
-    mode: "select.ovum_heating_circuit_2_mode",
-    pvRaise: "number.ovum_heating_circuit_2_pv_raise",
-    pvLower: "number.ovum_heating_circuit_2_pv_reduction",
-  },
-];
+function circuit(number: 1 | 2 | 3, name: string): Circuit {
+  const id = (domain: string, key: string) => `${domain}.ovum_heating_circuit_${number}_${key}`;
+  return {
+    key: `hk${number}`,
+    label: `HK${number}`,
+    name,
+    flow: id("sensor", "flow_temperature"),
+    flowTarget: id("sensor", "flow_target"),
+    room: id("sensor", "room_temperature"),
+    roomTarget: id("number", "room_target"),
+    mode: id("select", "mode"),
+    pvRaise: id("number", "pv_raise"),
+    pvLower: id("number", "pv_reduction"),
+    heatingLimit: id("number", "heating_limit"),
+    holiday: id("select", "holiday"),
+    holidayFlow: id("number", "holiday_flow"),
+    fixedMode: id("select", "fixed_mode"),
+    fixedFlow: id("number", "fixed_flow"),
+  };
+}
+
+export const CIRCUITS: readonly Circuit[] = [circuit(1, "Löwenzahn"), circuit(2, "Rosenrot"), circuit(3, "Haus")];

@@ -1,6 +1,6 @@
 // Schematic of the heating system: circuits, buffer tank, heating rod and heat pump.
 
-import { CIRCUITS, type Circuit, HEAT_PUMP, OUTDOOR, ROD, TANK } from "./entities";
+import { CIRCUITS, type Circuit, HEAT_PUMP, OUTDOOR, PV_RELEASE, ROD, TANK } from "./entities";
 import {
   escape,
   formatDuration,
@@ -62,7 +62,6 @@ const CSS = `
   .tank div { padding: 9px 10px; }
   .hks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .hk { border: 1px solid var(--divider-color); border-radius: 12px; padding: 9px 8px; cursor: pointer; }
-  .hk.off { opacity: .45; border-style: dashed; cursor: default; }
   ${SHEET_CSS}
 `;
 
@@ -201,6 +200,19 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
                 ["WW oben / unten", `${this.fmt(TANK.hotWaterTop)} / ${this.fmt(TANK.hotWaterBottom)} °C`],
                 ["Puffer oben / unten", `${this.fmt(TANK.bufferTop)} / ${this.fmt(TANK.bufferBottom)} °C`],
                 ["Puffer Soll aktiv", `${this.fmt(TANK.bufferTargetActive)} °C`],
+                ["WW-Anforderung", this.label(TANK.hotWaterDemand)],
+                ["Puffer-Ladestatus", this.label(TANK.bufferCharge)],
+                ["Zirkulation", `${this.fmt(TANK.circulation)} °C · Pumpe ${this.pump()}`],
+                ["PV-Freigabe WW / HZ", this.pvRelease()],
+              ],
+            },
+            {
+              kind: "history",
+              links: [
+                ["WW oben", TANK.hotWaterTop],
+                ["Puffer oben", TANK.bufferTop],
+                ["Zirkulation", TANK.circulation],
+                ["WW-Anforderung", TANK.hotWaterDemand],
               ],
             },
           ],
@@ -239,6 +251,7 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
                 ["Abtauungen 24 h", this.defrostText()],
                 ["Letzte Abtauung", this.lastDefrostText()],
                 ["Laufzeit gesamt", `${this.fmt(HEAT_PUMP.runtime, 0)} h`],
+                ["PV-Freigabe WW / HZ", this.pvRelease()],
               ],
             },
             { kind: "segments", entity: HEAT_PUMP.pvStatus, label: "EMS PV-Status" },
@@ -266,16 +279,43 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
         { kind: "segments", entity: circuit.mode, label: "Betriebsart" },
         { kind: "stepper", entity: circuit.pvRaise, label: "PV-Anhebung", step: 1, digits: 0, unit: "K" },
         { kind: "stepper", entity: circuit.pvLower, label: "PV-Absenkung", step: 1, digits: 0, unit: "K" },
+        { kind: "stepper", entity: circuit.heatingLimit, label: "Heizgrenze (Außentemperatur)", step: 0.5, digits: 1, unit: "°C" },
+        {
+          kind: "fold",
+          label: "Urlaub und Festwert",
+          controls: [
+            { kind: "segments", entity: circuit.holiday, label: "Folgt Urlaub" },
+            { kind: "stepper", entity: circuit.holidayFlow, label: "Vorlauf im Urlaub", step: 1, digits: 0, unit: "°C" },
+            { kind: "segments", entity: circuit.fixedMode, label: "Sollwertbildung" },
+            { kind: "stepper", entity: circuit.fixedFlow, label: "Festwert Vorlauf", step: 1, digits: 0, unit: "°C" },
+          ],
+        },
         {
           kind: "facts",
           rows: [
             ["Vorlauf ist / soll", `${this.fmt(circuit.flow)} / ${this.fmt(circuit.flowTarget)} °C`],
-            ...(circuit.room ? [["Raumtemperatur", `${this.fmt(circuit.room)} °C`] as const] : []),
+            ["Raumtemperatur", `${this.fmt(circuit.room)} °C`],
           ],
         },
-        { kind: "history", links: [["Vorlauf", circuit.flow], ...(circuit.room ? [["Raum", circuit.room] as const] : [])] },
+        { kind: "history", links: [["Vorlauf", circuit.flow], ["Raum", circuit.room]] },
       ],
     };
+  }
+
+  private pump(): string {
+    const state = this._hass?.states[TANK.circulationPump]?.state;
+    return state === "on" ? "an" : state === "off" ? "aus" : "–";
+  }
+
+  private pvRelease(): string {
+    const short = (entity: string) => PV_RELEASE[this._hass?.states[entity]?.state ?? ""] ?? "–";
+    return `${short(HEAT_PUMP.pvReleaseHotWater)} / ${short(HEAT_PUMP.pvReleaseHeating)}`;
+  }
+
+  /** A state worth a line, or nothing while it is the resting one. */
+  private note(entity: string, resting: string): string {
+    const state = this._hass?.states[entity]?.state;
+    return !state || state === resting || state === "unknown" || state === "unavailable" ? "" : this.label(entity);
   }
 
   private defrostText(): string {
@@ -317,9 +357,7 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
     const mode = this.label(circuit.mode);
     const off = this._hass?.states[circuit.mode]?.state === "off";
     const pump = off ? "var(--line)" : "var(--hot)";
-    const room = circuit.room
-      ? `<text x="${x + 45}" y="310" text-anchor="middle" class="m" font-size="11">Raum <tspan class="t num">${this.fmt(circuit.room)}°</tspan></text>`
-      : "";
+    const room = `<text x="${x + 45}" y="310" text-anchor="middle" class="m" font-size="11">Raum <tspan class="t num">${this.fmt(circuit.room)}°</tspan></text>`;
     return `<g data-sheet="${circuit.key}" data-more="${circuit.flow}">
       <rect class="outline" x="${x}" y="140" width="90" height="200" rx="10" fill="var(--card-bg)" stroke="var(--divider-color)"/>
       <text x="${x + 45}" y="164" text-anchor="middle" class="t" font-size="13" font-weight="600">${escape(circuit.name)}</text>
@@ -346,15 +384,14 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
       .map((i) => `<rect x="${i * 42}" width="38" height="10" rx="3" fill="${i < stage ? "var(--hot)" : "var(--line)"}"/>`)
       .join("");
     const demand = Math.max(0, Math.min(100, this._hass ? (numeric(this._hass, HEAT_PUMP.demand) ?? 0) : 0));
+    const wwDemand = this.note(TANK.hotWaterDemand, "none");
     return `<svg viewBox="0 0 880 450">
       <defs><linearGradient id="tank" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="var(--hot)" stop-opacity=".55"/><stop offset=".48" stop-color="var(--hot)" stop-opacity=".32"/>
         <stop offset="1" stop-color="var(--cold)" stop-opacity=".35"/></linearGradient></defs>
       <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M380 92 H70 M80 92 V140 M180 92 V140" stroke="var(--hot)"/>
-        <path d="M280 92 V140" stroke="var(--line)" stroke-dasharray="2 9"/>
-        <path d="M380 398 H70 M100 398 V340 M200 398 V340" stroke="var(--cold)"/>
-        <path d="M300 398 V340" stroke="var(--line)" stroke-dasharray="2 9"/>
+        <path d="M380 92 H70 M80 92 V140 M180 92 V140 M280 92 V140" stroke="var(--hot)"/>
+        <path d="M380 398 H70 M100 398 V340 M200 398 V340 M300 398 V340" stroke="var(--cold)"/>
         <path d="M520 ${supplyY} H545 V60 H740" stroke="${supply}"/>
         <path d="M520 360 H545 V412 H740" stroke="${back}"/>
       </g>
@@ -365,11 +402,6 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
         <text x="643" y="434" text-anchor="middle" class="m">Kondensator ein <tspan class="t num" font-size="13">${this.fmt(HEAT_PUMP.condenserIn)}°</tspan></text>
       </g>
       ${CIRCUITS.map((c, i) => this.circuitBox(c, 40 + i * 100)).join("")}
-      <g opacity=".45"><rect x="240" y="140" width="90" height="200" rx="10" fill="none" stroke="var(--divider-color)" stroke-dasharray="4 5"/>
-        <text x="285" y="164" text-anchor="middle" class="m" font-size="13" font-weight="600">HK3</text>
-        <circle cx="285" cy="216" r="17" fill="none" stroke="var(--line)" stroke-width="2.5"/>
-        <text x="285" y="262" text-anchor="middle" class="m" font-size="12">nicht</text>
-        <text x="285" y="278" text-anchor="middle" class="m" font-size="12">auslesbar</text></g>
       <g data-sheet="tank" data-more="${TANK.hotWaterTop}">
         <rect class="outline" x="380" y="44" width="140" height="390" rx="62" fill="url(#tank)" stroke="var(--divider-color)" stroke-width="1.5"/>
         <rect x="384" y="70" width="132" height="166" rx="10" fill="none" ${wwOutline}/>
@@ -378,12 +410,22 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
         <line x1="392" y1="238" x2="508" y2="238" stroke="var(--line)" stroke-dasharray="3 4"/>
         <text x="450" y="104" text-anchor="middle" class="m" font-size="10" letter-spacing=".08em">WARMWASSER</text>
         <text x="450" y="268" text-anchor="middle" class="m" font-size="10" letter-spacing=".08em">PUFFER</text>
-        <text x="400" y="138" class="m" font-size="11">oben</text><text x="500" y="138" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.hotWaterTop)}°</text>
-        <text x="400" y="186" class="m" font-size="11">unten</text><text x="500" y="186" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.hotWaterBottom)}°</text>
-        <text x="400" y="216" class="m" font-size="11">Soll ${this.fmt(TANK.hotWaterTargetActive, 0)}° · PV ${this.fmt(TANK.hotWaterTargetPv, 0)}°</text>
-        <text x="400" y="302" class="m" font-size="11">oben</text><text x="500" y="302" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.bufferTop)}°</text>
-        <text x="400" y="350" class="m" font-size="11">unten</text><text x="500" y="350" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.bufferBottom)}°</text>
-        <text x="400" y="380" class="m" font-size="11">Soll ${this.fmt(TANK.bufferTargetActive)}° · PV ${this.fmt(TANK.bufferTargetPv, 0)}°</text>
+        <text x="400" y="134" class="m" font-size="11">oben</text><text x="500" y="134" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.hotWaterTop)}°</text>
+        <text x="400" y="174" class="m" font-size="11">unten</text><text x="500" y="174" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.hotWaterBottom)}°</text>
+        <text x="400" y="204" class="m" font-size="11">Soll ${this.fmt(TANK.hotWaterTargetActive, 0)}° · PV ${this.fmt(TANK.hotWaterTargetPv, 0)}°</text>
+        <text x="400" y="222" class="t" font-size="11">${escape(wwDemand ? `Anforderung ${wwDemand}` : "")}</text>
+        <text x="400" y="298" class="m" font-size="11">oben</text><text x="500" y="298" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.bufferTop)}°</text>
+        <text x="400" y="338" class="m" font-size="11">unten</text><text x="500" y="338" text-anchor="end" class="t num" font-size="18">${this.fmt(TANK.bufferBottom)}°</text>
+        <text x="400" y="364" class="m" font-size="11">Soll ${this.fmt(TANK.bufferTargetActive)}° · PV ${this.fmt(TANK.bufferTargetPv, 0)}°</text>
+        <text x="400" y="380" class="t" font-size="11">${escape(this.label(TANK.bufferCharge))}</text>
+      </g>
+      <g data-sheet="tank" data-more="${TANK.circulation}">
+        <path d="M520 150 H560" stroke="var(--ww)" stroke-opacity=".5" stroke-width="3" stroke-dasharray="3 4"/>
+        <rect class="outline" x="560" y="96" width="150" height="96" rx="10" fill="var(--card-bg)" stroke="var(--divider-color)"/>
+        <text x="572" y="118" class="t" font-size="13" font-weight="600">Zirkulation</text>
+        <text x="698" y="118" text-anchor="end" class="m" font-size="11">Pumpe ${this.pump()}</text>
+        <text x="572" y="160" class="t num" font-size="19">${this.fmt(TANK.circulation)}°</text>
+        <text x="572" y="180" class="m" font-size="11">Rücklauf zum Speicher</text>
       </g>
       <g data-sheet="rod" data-more="${ROD.power}">
         <path d="M520 290 H560" stroke="var(--primary-text-color)" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"/>
@@ -427,7 +469,7 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
       (c) => `<div class="hk" data-sheet="${c.key}" data-more="${c.flow}"><div class="lbl">${escape(c.name)}</div>
         <div class="sub">${c.label} · ${escape(this.label(c.mode))}</div>
         <div class="big" style="margin-top:6px">${this.fmt(c.flow)}°</div>
-        <div class="sub">${c.room ? `Raum ${this.fmt(c.room)}°` : `Ziel ${this.fmt(c.roomTarget)}°`}</div></div>`,
+        <div class="sub">Raum ${this.fmt(c.room)}° · Ziel ${this.fmt(c.roomTarget)}°</div></div>`,
     ).join("");
     const ww = "color-mix(in srgb, var(--hot) 38%, transparent)";
     return `<div class="stack">
@@ -448,7 +490,12 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
         <div style="background:color-mix(in srgb, var(--hot) 18%, transparent)"><div class="sub">Puffer oben</div><div class="big">${this.fmt(TANK.bufferTop)}°</div></div>
         <div style="background:color-mix(in srgb, var(--cold) 22%, transparent)"><div class="sub">Puffer unten</div><div class="big">${this.fmt(TANK.bufferBottom)}°</div></div>
       </div>
-      <div class="hks">${hk}<div class="hk off"><div class="lbl">HK3</div><div class="sub">nicht auslesbar</div></div></div>
+      <div class="row" data-sheet="tank" data-more="${TANK.hotWaterDemand}">
+        <div class="grow"><div class="lbl">Speicher</div>
+          <div class="sub">WW-Anforderung: ${escape(this.label(TANK.hotWaterDemand))} · Puffer: ${escape(this.label(TANK.bufferCharge))}</div></div>
+        <div class="right"><div class="lbl">${this.fmt(TANK.circulation)}°</div><div class="sub">Zirkulation</div></div>
+      </div>
+      <div class="hks">${hk}</div>
     </div>`;
   }
 }

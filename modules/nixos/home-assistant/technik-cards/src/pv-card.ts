@@ -1,7 +1,7 @@
 // What the PV surplus regulation decides, and whether the Ovum follows it.
 
 import { type Cell, cells, CELLS_CSS } from "./cells";
-import { BATTERY, EMS, GRID, HEAT_PUMP, ROD, TANK } from "./entities";
+import { BATTERY, EMS, GRID, HEAT_PUMP, PV_RELEASE, ROD, TANK } from "./entities";
 import { formatNumber, type HomeAssistant, type LovelaceCard, moreInfo, numeric } from "./hass";
 import { TONE_COLOR, type Tone } from "./status";
 
@@ -18,6 +18,8 @@ const PV_STATUS: Record<string, string> = { neutral: "Neutral", raise: "Anheben"
 const WATCHED = [
   ...Object.values(EMS),
   HEAT_PUMP.pvStatus,
+  HEAT_PUMP.pvReleaseHotWater,
+  HEAT_PUMP.pvReleaseHeating,
   HEAT_PUMP.powerInput,
   BATTERY.soc,
   BATTERY.power,
@@ -101,13 +103,19 @@ class PvCard extends HTMLElement implements LovelaceCard {
     };
   }
 
+  /** The PV status sent, and what the Ovum's own release makes of it per storage. */
   private pvStatusCell(hass: HomeAssistant): Cell {
     const status = hass.states[HEAT_PUMP.pvStatus]?.state;
+    const release = (entity: string) => hass.states[entity]?.state ?? "";
+    const hotWater = release(HEAT_PUMP.pvReleaseHotWater);
+    const heating = release(HEAT_PUMP.pvReleaseHeating);
+    const running = [hotWater, heating].some((state) => state === "serving" || state === "released");
     return {
-      key: "Ovum PV-Status",
+      key: "Ovum PV",
       value: (status && PV_STATUS[status]) ?? "–",
-      sub: `gelesen${this.since(hass, HEAT_PUMP.pvStatus)}`,
-      entity: HEAT_PUMP.pvStatus,
+      sub: `WW ${PV_RELEASE[hotWater] ?? "–"} · HZ ${PV_RELEASE[heating] ?? "–"}`,
+      entity: HEAT_PUMP.pvReleaseHeating,
+      dot: running ? TONE_COLOR.run : undefined,
     };
   }
 

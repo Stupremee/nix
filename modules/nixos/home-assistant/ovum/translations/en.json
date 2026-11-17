@@ -138,6 +138,87 @@
           "pending": "Surplus detected",
           "raising": "Raising"
         }
+      },
+      "buffer_charge": {
+        "name": "Buffer charge",
+        "state": {
+          "below_frost": "Below frost value",
+          "below_switch_on": "Below switch-on point",
+          "below_target": "Below target",
+          "above_target": "Above target",
+          "above_hysteresis": "Above target + hysteresis",
+          "no_buffer": "No buffer"
+        }
+      },
+      "hot_water_demand": {
+        "name": "WW demand",
+        "state": {
+          "none": "None",
+          "plus": "Plus",
+          "pv": "PV",
+          "legionella": "Legionella",
+          "target": "Setpoint",
+          "turbo": "Turbo",
+          "frost": "Frost protection"
+        }
+      },
+      "hot_water_holiday": {
+        "name": "WW follows holiday",
+        "state": {
+          "no": "No",
+          "yes": "Yes"
+        }
+      },
+      "circulation_temperature": {
+        "name": "Circulation"
+      },
+      "pv_release_heat_pump_hot_water": {
+        "name": "PV release heat pump WW",
+        "state": {
+          "not_configured": "Not configured",
+          "disabled": "Disabled",
+          "waiting": "Waiting for PV",
+          "released": "Released",
+          "no_demand": "No storage demand",
+          "too_warm": "Too warm",
+          "serving": "Running on PV"
+        }
+      },
+      "pv_release_heat_pump_heating": {
+        "name": "PV release heat pump HZ",
+        "state": {
+          "not_configured": "Not configured",
+          "disabled": "Disabled",
+          "waiting": "Waiting for PV",
+          "released": "Released",
+          "no_demand": "No storage demand",
+          "too_warm": "Too warm",
+          "serving": "Running on PV"
+        }
+      },
+      "pv_release_rod_hot_water": {
+        "name": "PV release stage 2 WW",
+        "state": {
+          "not_configured": "Not configured",
+          "disabled": "Disabled",
+          "waiting": "Waiting for PV",
+          "released": "Released",
+          "no_demand": "No storage demand",
+          "too_warm": "Too warm",
+          "serving": "Running on PV"
+        }
+      },
+      "pv_release_rod_heating": {
+        "name": "PV release stage 2 HZ",
+        "state": {
+          "not_configured": "Not configured",
+          "disabled": "Disabled",
+          "waiting": "Waiting for PV",
+          "released": "Released",
+          "no_demand": "No storage demand",
+          "too_warm": "Too warm",
+          "serving": "Running on PV"
+        }
       }
     },
     "number": {
@@ -176,6 +257,15 @@
       },
       "ems_target_power": {
         "name": "EMS target power"
+      },
+      "circuit_heating_limit": {
+        "name": "HK{circuit} heating limit"
+      },
+      "circuit_holiday_flow": {
+        "name": "HK{circuit} flow on holiday"
+      },
+      "circuit_fixed_flow": {
+        "name": "HK{circuit} fixed value"
       }
     },
     "select": {
@@ -202,11 +292,31 @@
           "raise": "Raise (free PV power)",
           "lower": "Lower (PV power expected)"
         }
+      },
+      "circuit_holiday": {
+        "name": "HK{circuit} follows holiday",
+        "state": {
+          "no": "No",
+          "yes": "Yes"
+        }
+      },
+      "circuit_fixed_mode": {
+        "name": "HK{circuit} setpoint source",
+        "state": {
+          "weather": "Weather-compensated",
+          "fixed_heating": "Fixed heating",
+          "fixed_cooling": "Fixed cooling"
+        }
       }
     },
     "switch": {
       "pv_surplus": {
         "name": "PV surplus"
+      }
+    },
+    "binary_sensor": {
+      "circulation_pump": {
+        "name": "Circulation pump"
       }
     }
   },

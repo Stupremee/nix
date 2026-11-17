@@ -95,6 +95,14 @@ class OvumCoordinator(DataUpdateCoordinator[Snapshot]):
     async def _async_update_data(self) -> Snapshot:
         words: dict[tuple[Module, int], int] = {}
         try:
+            # PLUS registers read as unset until the connection is logged in.
+            # A login after a reconnect is one write to RAM, not to flash.
+            if self._login_code is not None:
+                try:
+                    async with self._write_lock:
+                        await self._async_ensure_login(self.units[Module.HSM])
+                except HomeAssistantError as err:
+                    _LOGGER.warning("PLUS registers stay unset: %s", err)
             for module, start, count in BLOCKS:
                 block = await self.units[module].read_holding_registers(start, count)
                 words.update(

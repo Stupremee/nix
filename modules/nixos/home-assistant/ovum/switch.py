@@ -3,7 +3,7 @@
 from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.const import STATE_ON
+from homeassistant.const import STATE_ON, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -30,6 +30,8 @@ async def async_setup_entry(
 
 class OvumPvSurplusSwitch(OvumEntity, RestoreEntity, SwitchEntity):
     """Run the EMS regulator, off until someone turns it on."""
+
+    platform_domain = Platform.SWITCH
 
     _attr_is_on = False
 

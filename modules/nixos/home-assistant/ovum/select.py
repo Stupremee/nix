@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import override
 
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -14,7 +15,9 @@ from .registers import (
     CIRCUIT_MODE_OPTIONS,
     CIRCUITS,
     EMS_PV_STATUS,
+    FIXED_MODE_OPTIONS,
     HOT_WATER,
+    NO_YES_OPTIONS,
     ON_OFF_OPTIONS,
     PV_STATUS_OPTIONS,
     Register,
@@ -48,6 +51,21 @@ SELECTS: tuple[OvumSelectDescription, ...] = (
         )
         for circuit in CIRCUITS
     ),
+    *(
+        OvumSelectDescription(
+            key=f"circuit_{circuit.number}_{key}",
+            translation_key=f"circuit_{key}",
+            translation_placeholders={"circuit": str(circuit.number)},
+            register=register,
+            choices=choices,
+            entity_category=EntityCategory.CONFIG,
+        )
+        for circuit in CIRCUITS
+        for key, register, choices in (
+            ("holiday", circuit.holiday, NO_YES_OPTIONS),
+            ("fixed_mode", circuit.fixed_mode, FIXED_MODE_OPTIONS),
+        )
+    ),
     OvumSelectDescription(
         key="ems_pv_status",
         translation_key="ems_pv_status",
@@ -70,6 +88,8 @@ async def async_setup_entry(
 
 class OvumSelect(OvumEntity, SelectEntity):
     """A choice written only when a user changes it."""
+
+    platform_domain = Platform.SELECT
 
     entity_description: OvumSelectDescription
 

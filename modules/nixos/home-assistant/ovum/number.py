@@ -12,6 +12,7 @@ from homeassistant.components.number import (
 from homeassistant.const import (
     PERCENTAGE,
     EntityCategory,
+    Platform,
     UnitOfPower,
     UnitOfTemperature,
 )
@@ -138,30 +139,57 @@ NUMBERS: tuple[OvumNumberDescription, ...] = (
                 native_step=1,
                 entity_category=EntityCategory.CONFIG,
             ),
-            # Process values the controller computes itself. Writable for
-            # overrides, so off until someone means to.
             _temperature(
-                f"circuit_{circuit.number}_flow_target",
-                circuit.flow_target,
+                f"circuit_{circuit.number}_heating_limit",
+                circuit.heating_limit,
                 minimum=0,
-                maximum=80,
-                step=0.1,
-                translation_key="circuit_flow_target",
+                maximum=100,
+                step=0.5,
+                translation_key="circuit_heating_limit",
                 circuit=circuit.number,
                 entity_category=EntityCategory.CONFIG,
-                enabled=False,
             ),
             _temperature(
-                f"circuit_{circuit.number}_flow_temperature",
-                circuit.flow_temperature,
+                f"circuit_{circuit.number}_holiday_flow",
+                circuit.holiday_flow,
                 minimum=0,
-                maximum=80,
-                step=0.1,
-                translation_key="circuit_flow_temperature",
+                maximum=50,
+                step=1,
+                translation_key="circuit_holiday_flow",
                 circuit=circuit.number,
                 entity_category=EntityCategory.CONFIG,
-                enabled=False,
             ),
+            _temperature(
+                f"circuit_{circuit.number}_fixed_flow",
+                circuit.fixed_flow,
+                minimum=0,
+                maximum=100,
+                step=1,
+                translation_key="circuit_fixed_flow",
+                circuit=circuit.number,
+                entity_category=EntityCategory.CONFIG,
+            ),
+        )
+    ),
+    # Process values the controller computes itself. Writable for overrides on
+    # HK1 and HK2 only, so off until someone means to.
+    *(
+        _temperature(
+            f"circuit_{circuit.number}_{key}",
+            register,
+            minimum=0,
+            maximum=80,
+            step=0.1,
+            translation_key=f"circuit_{key}",
+            circuit=circuit.number,
+            entity_category=EntityCategory.CONFIG,
+            enabled=False,
+        )
+        for circuit in CIRCUITS
+        if circuit.flow_writable
+        for key, register in (
+            ("flow_target", circuit.flow_target),
+            ("flow_temperature", circuit.flow_temperature),
         )
     ),
     OvumNumberDescription(
@@ -194,6 +222,8 @@ async def async_setup_entry(
 
 class OvumNumber(OvumEntity, NumberEntity):
     """A setpoint written only when a user changes it."""
+
+    platform_domain = Platform.NUMBER
 
     entity_description: OvumNumberDescription
     _attr_mode = NumberMode.BOX

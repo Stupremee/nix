@@ -138,6 +138,87 @@
           "pending": "Überschuss erkannt",
           "raising": "Anheben"
         }
+      },
+      "buffer_charge": {
+        "name": "Puffer Ladestatus",
+        "state": {
+          "below_frost": "Unter Frostwert",
+          "below_switch_on": "Unter Einschaltpunkt",
+          "below_target": "Unter Soll",
+          "above_target": "Über Soll",
+          "above_hysteresis": "Über Soll + Hysterese",
+          "no_buffer": "Kein Puffer"
+        }
+      },
+      "hot_water_demand": {
+        "name": "WW Anforderung",
+        "state": {
+          "none": "Keine",
+          "plus": "Plus",
+          "pv": "PV",
+          "legionella": "Legionellen",
+          "target": "Sollwert",
+          "turbo": "Turbo",
+          "frost": "Frostschutz"
+        }
+      },
+      "hot_water_holiday": {
+        "name": "WW folgt Urlaub",
+        "state": {
+          "no": "Nein",
+          "yes": "Ja"
+        }
+      },
+      "circulation_temperature": {
+        "name": "Zirkulation"
+      },
+      "pv_release_heat_pump_hot_water": {
+        "name": "PV-Freigabe WP WW",
+        "state": {
+          "not_configured": "Nicht konfiguriert",
+          "disabled": "Deaktiviert",
+          "waiting": "Wartet auf PV",
+          "released": "Freigegeben",
+          "no_demand": "Keine Speicheranforderung",
+          "too_warm": "Zu warm",
+          "serving": "Läuft mit PV"
+        }
+      },
+      "pv_release_heat_pump_heating": {
+        "name": "PV-Freigabe WP HZ",
+        "state": {
+          "not_configured": "Nicht konfiguriert",
+          "disabled": "Deaktiviert",
+          "waiting": "Wartet auf PV",
+          "released": "Freigegeben",
+          "no_demand": "Keine Speicheranforderung",
+          "too_warm": "Zu warm",
+          "serving": "Läuft mit PV"
+        }
+      },
+      "pv_release_rod_hot_water": {
+        "name": "PV-Freigabe Stufe 2 WW",
+        "state": {
+          "not_configured": "Nicht konfiguriert",
+          "disabled": "Deaktiviert",
+          "waiting": "Wartet auf PV",
+          "released": "Freigegeben",
+          "no_demand": "Keine Speicheranforderung",
+          "too_warm": "Zu warm",
+          "serving": "Läuft mit PV"
+        }
+      },
+      "pv_release_rod_heating": {
+        "name": "PV-Freigabe Stufe 2 HZ",
+        "state": {
+          "not_configured": "Nicht konfiguriert",
+          "disabled": "Deaktiviert",
+          "waiting": "Wartet auf PV",
+          "released": "Freigegeben",
+          "no_demand": "Keine Speicheranforderung",
+          "too_warm": "Zu warm",
+          "serving": "Läuft mit PV"
+        }
       }
     },
     "number": {
@@ -176,6 +257,15 @@
       },
       "ems_target_power": {
         "name": "EMS Sollleistung"
+      },
+      "circuit_heating_limit": {
+        "name": "HK{circuit} Heizgrenze"
+      },
+      "circuit_holiday_flow": {
+        "name": "HK{circuit} Vorlauf im Urlaub"
+      },
+      "circuit_fixed_flow": {
+        "name": "HK{circuit} Festwert"
       }
     },
     "select": {
@@ -202,11 +292,31 @@
           "raise": "Anheben (PV-Überschuss)",
           "lower": "Absenken (PV erwartet)"
         }
+      },
+      "circuit_holiday": {
+        "name": "HK{circuit} folgt Urlaub",
+        "state": {
+          "no": "Nein",
+          "yes": "Ja"
+        }
+      },
+      "circuit_fixed_mode": {
+        "name": "HK{circuit} Sollwertbildung",
+        "state": {
+          "weather": "Witterungsgeführt",
+          "fixed_heating": "Festwert Heizen",
+          "fixed_cooling": "Festwert Kühlen"
+        }
       }
     },
     "switch": {
       "pv_surplus": {
         "name": "PV-Überschuss"
+      }
+    },
+    "binary_sensor": {
+      "circulation_pump": {
+        "name": "Zirkulationspumpe"
       }
     }
   },

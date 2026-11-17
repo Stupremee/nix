@@ -24,6 +24,7 @@ from .ems import EmsController, EmsInputs
 from .registers import Module
 
 PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SENSOR,

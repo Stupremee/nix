@@ -34,25 +34,36 @@ from .entity import OvumEntity
 from .regulator import EmsState
 from .registers import (
     BUFFER_BOTTOM,
+    BUFFER_CHARGE,
+    BUFFER_CHARGE_OPTIONS,
     BUFFER_OPTIONS,
     BUFFER_TARGET_ACTIVE,
     BUFFER_TOP,
     BUFFER_TYPE,
-    CIRCUIT_1_ROOM_TEMPERATURE,
     CIRCUIT_TYPE_OPTIONS,
     CIRCUITS,
+    CIRCULATION_TEMPERATURE,
     COMPRESSOR_RUNTIME,
     CONDENSER_INLET,
     CONDENSER_OUTLET,
     DEMAND,
     HEAT_OUTPUT,
     HOT_WATER_BOTTOM,
+    HOT_WATER_DEMAND,
+    HOT_WATER_DEMAND_OPTIONS,
     HOT_WATER_FUNCTION,
+    HOT_WATER_HOLIDAY,
     HOT_WATER_TARGET_ACTIVE,
     HOT_WATER_TOP,
+    NO_YES_OPTIONS,
     OUTDOOR_TEMPERATURE,
     POWER_INPUT,
     PRESENT_OPTIONS,
+    PV_RELEASE_HEAT_PUMP_HEATING,
+    PV_RELEASE_HEAT_PUMP_HOT_WATER,
+    PV_RELEASE_OPTIONS,
+    PV_RELEASE_ROD_HEATING,
+    PV_RELEASE_ROD_HOT_WATER,
     STATUS,
     STATUS_OPTIONS,
     SYSTEM_NAME,
@@ -175,6 +186,29 @@ SENSORS: tuple[OvumSensorDescription, ...] = (
     _temperature("buffer_top", BUFFER_TOP),
     _temperature("buffer_bottom", BUFFER_BOTTOM),
     _temperature("buffer_target_active", BUFFER_TARGET_ACTIVE),
+    _enum("buffer_charge", BUFFER_CHARGE, BUFFER_CHARGE_OPTIONS),
+    _enum("hot_water_demand", HOT_WATER_DEMAND, HOT_WATER_DEMAND_OPTIONS),
+    _enum(
+        "hot_water_holiday",
+        HOT_WATER_HOLIDAY,
+        NO_YES_OPTIONS,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    _temperature("circulation_temperature", CIRCULATION_TEMPERATURE),
+    *(
+        _enum(
+            f"pv_release_{key}",
+            register,
+            PV_RELEASE_OPTIONS,
+            translation_key=f"pv_release_{key}",
+        )
+        for key, register in (
+            ("heat_pump_hot_water", PV_RELEASE_HEAT_PUMP_HOT_WATER),
+            ("heat_pump_heating", PV_RELEASE_HEAT_PUMP_HEATING),
+            ("rod_hot_water", PV_RELEASE_ROD_HOT_WATER),
+            ("rod_heating", PV_RELEASE_ROD_HEATING),
+        )
+    ),
     *(
         sensor
         for circuit in CIRCUITS
@@ -199,13 +233,13 @@ SENSORS: tuple[OvumSensorDescription, ...] = (
                 circuit=circuit.number,
                 entity_category=EntityCategory.DIAGNOSTIC,
             ),
+            _temperature(
+                f"circuit_{circuit.number}_room_temperature",
+                circuit.room_temperature,
+                translation_key="circuit_room_temperature",
+                circuit=circuit.number,
+            ),
         )
-    ),
-    _temperature(
-        "circuit_1_room_temperature",
-        CIRCUIT_1_ROOM_TEMPERATURE,
-        translation_key="circuit_room_temperature",
-        circuit=1,
     ),
     _enum(
         "hot_water_function",
@@ -260,6 +294,8 @@ async def async_setup_entry(
 class OvumSensor(OvumEntity, SensorEntity):
     """A value read off the controller."""
 
+    platform_domain = Platform.SENSOR
+
     entity_description: OvumSensorDescription
 
     @property
@@ -279,6 +315,8 @@ EMS_STATE = SensorEntityDescription(
 
 class OvumEmsStateSensor(OvumEntity, SensorEntity):
     """What the PV surplus regulation is doing, refreshed with every poll."""
+
+    platform_domain = Platform.SENSOR
 
     @property
     @override

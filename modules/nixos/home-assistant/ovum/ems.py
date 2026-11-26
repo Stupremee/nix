@@ -62,6 +62,8 @@ class EmsInputs:
     heating_rod: str | None = None
     """A number in kW the heating rod follows, which falls back to off unless
     it is written again within two minutes."""
+    heating_rod_power: str | None = None
+    """What the heating rod draws, metered."""
 
 
 class EmsController:
@@ -177,6 +179,11 @@ class EmsController:
             pv_power=pv,
             heat_pump_power=heat_pump * 1000,
             heat_pump_running=status in RUNNING,
+            rod_power=(
+                self._number(self.inputs.heating_rod_power, UnitOfPower.WATT)
+                if self.inputs.heating_rod_power
+                else None
+            ),
         )
 
     def _number(self, entity_id: str, unit: UnitOfPower | None) -> float | None:

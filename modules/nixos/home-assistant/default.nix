@@ -194,6 +194,7 @@ in
             pv_power = "sensor.ess_1_pv_input_power_total";
             # HEA THOR in the heat pump's flow, via the WP-Steuerung ESP
             heating_rod = "number.wp_steuerung_heizstab_pv_leistung";
+            heating_rod_power = "sensor.wp_steuerung_heizstab_leistung";
           };
         };
       };

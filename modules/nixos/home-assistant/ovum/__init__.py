@@ -48,6 +48,7 @@ CONFIG_SCHEMA = probatio.Schema(
                             "grid_power_inverted", default=False
                         ): cv.boolean,
                         probatio.Optional("heating_rod"): cv.entity_id,
+                        probatio.Optional("heating_rod_power"): cv.entity_id,
                     }
                 ),
             }

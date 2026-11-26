@@ -104,6 +104,8 @@ class Reading:
     heat_pump_power: float
     heat_pump_running: bool
     """Whether the compressor, and with it the condenser pump, runs."""
+    rod_power: float | None = None
+    """What the heating rod draws, if metered."""
 
     @property
     def surplus(self) -> float:
@@ -233,6 +235,11 @@ class Regulator:
         if not reading.heat_pump_running:
             self._saturated_since = None
             return 0
+        # A rod drawing more than it was set to, say one that missed a step
+        # down, is stepped from what it draws.
+        if reading.rod_power is not None:
+            drawn = round(reading.rod_power / ROD_STEP) * ROD_STEP
+            rod = max(rod, min(drawn, ROD_MAX))
         surplus = self._mean(now, ROD_WINDOW, lambda r: r.surplus)
         # One step down per window, so the mean shows the last step's effect.
         followed = self._rod_changed is None or now - self._rod_changed >= ROD_WINDOW

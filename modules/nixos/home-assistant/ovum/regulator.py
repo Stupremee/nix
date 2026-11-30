@@ -7,10 +7,11 @@ the consumers follow it. The heat pump's power target takes what the battery
 would otherwise charge beyond the little it needs to stay at 95 %.
 
 Once the heat pump draws all it can, the heating rod in its flow takes the
-rest in 3 kW steps. It runs only while the compressor does, since only then
-does the condenser pump move water past it. It switches fast and gives way
-first, while the heat pump follows minute means so the battery rides out
-clouds.
+rest in 3 kW steps. With the battery full the curtailed surplus is unknown, so
+the rod steps up right away to uncover it, without waiting for the heat pump.
+It runs only while the compressor does, since only then does the condenser
+pump move water past it. It switches fast and gives way first, while the heat
+pump follows minute means so the battery rides out clouds.
 """
 
 from collections import deque
@@ -77,8 +78,9 @@ ROD_STEP_SURPLUS = 2500
 ROD_CUT_DEFICIT = 1000
 ROD_STEP_AFTER = timedelta(minutes=2)
 # Above this level the inverter may be curtailing, which hides the surplus, so
-# the rod steps up as long as the battery is not discharging. If PV cannot
-# follow, the battery drains towards the held level, which is the point.
+# the rod steps up as long as the battery is not discharging, even while the
+# heat pump still ramps. If PV cannot follow, the battery drains towards the
+# held level, which is the point.
 ROD_PROBE_LEVEL = HOLD_LEVEL + 3
 # A probe that found no surplus is not repeated for a while.
 ROD_PROBE_HOLD = timedelta(minutes=15)
@@ -231,7 +233,7 @@ class Regulator:
         return Plan(EmsState.RAISING, PvStatus.RAISE, target, rod)
 
     def _rod(self, now: datetime, reading: Reading, target: int, rod: int) -> int:
-        """Step the heating rod up once the heat pump is saturated, down first."""
+        """Step the heating rod up once the heat pump is saturated or the battery full, down first."""
         if not reading.heat_pump_running:
             self._saturated_since = None
             return 0
@@ -270,7 +272,7 @@ class Regulator:
             and reading.battery_power < ROD_CUT_DEFICIT / 4
             and (self._rod_cut is None or now - self._rod_cut >= ROD_PROBE_HOLD)
         )
-        if rod < ROD_MAX and saturated and settled and (visible or hidden):
+        if rod < ROD_MAX and settled and ((saturated and visible) or hidden):
             self._rod_changed = now
             return rod + ROD_STEP
         return rod

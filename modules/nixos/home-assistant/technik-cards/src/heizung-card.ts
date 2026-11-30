@@ -58,8 +58,9 @@ const CSS = `
   .lbl { font-size: 13px; font-weight: 600; } .sub { font-size: 11px; color: var(--secondary-text-color); }
   .grow { flex: 1; min-width: 0; } .right { text-align: right; } .big { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .meter { height: 6px; border-radius: 3px; background: var(--line); margin-top: 6px; } .meter i { display: block; height: 100%; border-radius: 3px; }
-  .tank { display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; overflow: hidden; cursor: pointer; }
-  .tank div { padding: 9px 10px; }
+  .tank { display: grid; grid-template-columns: repeat(4, 1fr); cursor: pointer; }
+  .tank > div { padding: 8px; }
+  .tank > :first-child { border-radius: 12px 0 0 12px; } .tank > :last-child { border-radius: 0 12px 12px 0; }
   .hks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .hk { border: 1px solid var(--divider-color); border-radius: 12px; padding: 9px 8px; cursor: pointer; }
   ${SHEET_CSS}

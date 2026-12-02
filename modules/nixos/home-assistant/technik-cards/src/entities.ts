@@ -88,6 +88,20 @@ export const ROD = {
   pvPower: "number.wp_steuerung_heizstab_pv_leistung",
 } as const;
 
+/** Sensus PolluStat heat meter of a circuit, read over M-Bus by the waermemengenzaehler ESP. */
+export interface HeatMeter {
+  power: string;
+  powerMax: string;
+  volumeFlow: string;
+  volumeFlowMax: string;
+  supplyTemp: string;
+  returnTemp: string;
+  spread: string;
+  energy: string;
+  volume: string;
+  fault: string;
+}
+
 export interface Circuit {
   key: `hk${1 | 2 | 3}`;
   label: string;
@@ -104,6 +118,23 @@ export interface Circuit {
   holidayFlow: string;
   fixedMode: string;
   fixedFlow: string;
+  meter: HeatMeter;
+}
+
+function heatMeter(key: Circuit["key"]): HeatMeter {
+  const id = (name: string) => `sensor.${key}_${name}`;
+  return {
+    power: id("leistung"),
+    powerMax: id("leistung_maximum"),
+    volumeFlow: id("durchfluss"),
+    volumeFlowMax: id("durchfluss_maximum"),
+    supplyTemp: id("vorlauf"),
+    returnTemp: id("rucklauf"),
+    spread: id("spreizung"),
+    energy: id("energie"),
+    volume: id("volumen"),
+    fault: `binary_sensor.${key}_storung`,
+  };
 }
 
 function circuit(number: 1 | 2 | 3, name: string): Circuit {
@@ -124,6 +155,7 @@ function circuit(number: 1 | 2 | 3, name: string): Circuit {
     holidayFlow: id("number", "holiday_flow"),
     fixedMode: id("select", "fixed_mode"),
     fixedFlow: id("number", "fixed_flow"),
+    meter: heatMeter(`hk${number}`),
   };
 }
 

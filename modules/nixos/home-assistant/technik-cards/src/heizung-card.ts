@@ -26,6 +26,7 @@ const WATCHED = [
   ...Object.values(TANK),
   ...Object.values(ROD),
   ...CIRCUITS.flatMap((c) => [c.flow, c.flowTarget, c.room, c.roomTarget, c.mode]),
+  ...CIRCUITS.flatMap(({ meter }) => [meter.power, meter.volumeFlow, meter.supplyTemp, meter.returnTemp, meter.spread, meter.fault]),
 ].filter((id): id is string => id !== undefined);
 
 interface DefrostStats {
@@ -177,6 +178,20 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
     return this._hass ? formatNumber(this._hass, numeric(this._hass, entity), digits) : "–";
   }
 
+  /** A power sensor in W, shown in kW. */
+  private kw(entity: string): string {
+    const watts = this._hass ? numeric(this._hass, entity) : undefined;
+    return this._hass ? formatNumber(this._hass, watts === undefined ? undefined : watts / 1000, 1) : "–";
+  }
+
+  /** Heat drawn by all circuits together, from their meters. */
+  private circuitsKw(): string {
+    const hass = this._hass;
+    if (!hass) return "–";
+    const watts = CIRCUITS.map((c) => numeric(hass, c.meter.power)).filter((w): w is number => w !== undefined);
+    return formatNumber(hass, watts.length ? watts.reduce((a, b) => a + b, 0) / 1000 : undefined, 1);
+  }
+
   private label(entity: string): string {
     const state = this._hass?.states[entity];
     return state && this._hass ? this._hass.formatEntityState(state) : "–";
@@ -272,6 +287,7 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
   }
 
   private circuitSheet(circuit: Circuit): SheetContent {
+    const { meter } = circuit;
     return {
       title: circuit.name,
       subtitle: `${circuit.label} · gemischt`,
@@ -294,13 +310,34 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
         {
           kind: "facts",
           rows: [
-            ["Vorlauf ist / soll", `${this.fmt(circuit.flow)} / ${this.fmt(circuit.flowTarget)} °C`],
+            ["Leistung", `${this.kw(meter.power)} kW · max ${this.kw(meter.powerMax)} kW`],
+            ["Durchfluss", `${this.fmt(meter.volumeFlow, 0)} l/h · max ${this.fmt(meter.volumeFlowMax, 0)} l/h`],
+            ["Vorlauf / Rücklauf Zähler", `${this.fmt(meter.supplyTemp, 0)} / ${this.fmt(meter.returnTemp, 0)} °C`],
+            ["Spreizung", `${this.fmt(meter.spread, 2)} K`],
+            ["Wärmemenge", `${this.fmt(meter.energy, 0)} kWh`],
+            ["Volumen", `${this.fmt(meter.volume, 1)} m³`],
+            ["Zähler", this.meterStatus(meter.fault)],
+            ["Vorlauf Regelung ist / soll", `${this.fmt(circuit.flow)} / ${this.fmt(circuit.flowTarget)} °C`],
             ["Raumtemperatur", `${this.fmt(circuit.room)} °C`],
           ],
         },
-        { kind: "history", links: [["Vorlauf", circuit.flow], ["Raum", circuit.room]] },
+        {
+          kind: "history",
+          links: [
+            ["Leistung", meter.power],
+            ["Vorlauf", meter.supplyTemp],
+            ["Rücklauf", meter.returnTemp],
+            ["Durchfluss", meter.volumeFlow],
+            ["Raum", circuit.room],
+          ],
+        },
       ],
     };
+  }
+
+  private meterStatus(fault: string): string {
+    const state = this._hass?.states[fault]?.state;
+    return state === "on" ? "Störung" : state === "off" ? "ok" : "–";
   }
 
   private pump(): string {
@@ -350,25 +387,32 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
       <span>Außen <strong>${this.fmt(OUTDOOR)} °C</strong></span>
       <span>Strom <strong>${this.fmt(HEAT_PUMP.powerInput, 2)} kW</strong></span>
       <span>Wärme <strong>${this.fmt(HEAT_PUMP.heatOutput, 2)} kW</strong></span>
+      <span>Heizkreise <strong>${this.circuitsKw()} kW</strong></span>
       <span>COP <strong>${this.fmt(HEAT_PUMP.cop, 2)}</strong></span></div>`;
     this.root.innerHTML = bar + (this.narrow ? this.renderStack(look, tone) : this.renderSchema(look, tone));
   }
 
+  // The heat meter's supply and return temperatures sit on the circuit's pipe stubs.
   private circuitBox(circuit: Circuit, x: number): string {
+    const { meter } = circuit;
     const mode = this.label(circuit.mode);
-    const off = this._hass?.states[circuit.mode]?.state === "off";
-    const pump = off ? "var(--line)" : "var(--hot)";
-    const room = `<text x="${x + 45}" y="310" text-anchor="middle" class="m" font-size="11">Raum <tspan class="t num">${this.fmt(circuit.room)}°</tspan></text>`;
-    return `<g data-sheet="${circuit.key}" data-more="${circuit.flow}">
-      <rect class="outline" x="${x}" y="140" width="90" height="200" rx="10" fill="var(--card-bg)" stroke="var(--divider-color)"/>
-      <text x="${x + 45}" y="164" text-anchor="middle" class="t" font-size="13" font-weight="600">${escape(circuit.name)}</text>
-      <text x="${x + 45}" y="180" text-anchor="middle" class="m" font-size="11">${circuit.label} · ${escape(mode)}</text>
-      <circle cx="${x + 45}" cy="216" r="17" fill="none" stroke="${pump}" stroke-width="2.5"/>
-      <path d="M${x + 38} 207 L${x + 55} 216 L${x + 38} 225 Z" fill="${pump}"/>
-      <text x="${x + 45}" y="262" text-anchor="middle" class="t num" font-size="19">${this.fmt(circuit.flow)}°</text>
-      <text x="${x + 45}" y="278" text-anchor="middle" class="m" font-size="11">Soll ${this.fmt(circuit.flowTarget)}°</text>
-      ${room}
-      <text x="${x + 45}" y="326" text-anchor="middle" class="m" font-size="11">Ziel ${this.fmt(circuit.roomTarget)}°</text>
+    const fault = this._hass?.states[meter.fault]?.state === "on";
+    const cx = x + 45;
+    return `<text x="${x + 48}" y="122" class="num" font-size="13" fill="var(--hot)" data-more="${meter.supplyTemp}">${this.fmt(meter.supplyTemp, 0)}°</text>
+      <text x="${x + 68}" y="376" class="num" font-size="13" fill="var(--cold)" data-more="${meter.returnTemp}">${this.fmt(meter.returnTemp, 0)}°</text>
+      <g data-sheet="${circuit.key}" data-more="${meter.power}">
+      <rect class="outline" x="${x}" y="140" width="90" height="200" rx="10" fill="var(--card-bg)"
+        stroke="${fault ? "var(--ww)" : "var(--divider-color)"}" stroke-width="${fault ? 2 : 1}"/>
+      <text x="${cx}" y="164" text-anchor="middle" class="t" font-size="13" font-weight="600">${escape(circuit.name)}</text>
+      <text x="${cx}" y="180" text-anchor="middle" class="m" font-size="11">${circuit.label} · ${escape(mode)}</text>
+      <text x="${cx}" y="212" text-anchor="middle" class="t num" font-size="20">${this.kw(meter.power)}<tspan class="m" font-size="11" font-weight="400"> kW</tspan></text>
+      <text x="${cx}" y="229" text-anchor="middle" class="m" font-size="11">${this.fmt(meter.volumeFlow, 0)} l/h</text>
+      <text x="${cx}" y="245" text-anchor="middle" class="m" font-size="11">Δ ${this.fmt(meter.spread, 2)} K</text>
+      <line x1="${x + 14}" y1="256" x2="${x + 76}" y2="256" stroke="var(--line)" stroke-dasharray="3 4"/>
+      <text x="${cx}" y="276" text-anchor="middle" class="m" font-size="11" data-more="${circuit.flow}">Ist <tspan class="t num">${this.fmt(circuit.flow)}°</tspan></text>
+      <text x="${cx}" y="292" text-anchor="middle" class="m" font-size="11">Soll ${this.fmt(circuit.flowTarget)}°</text>
+      <text x="${cx}" y="312" text-anchor="middle" class="m" font-size="11" data-more="${circuit.room}">Raum <tspan class="t num">${this.fmt(circuit.room)}°</tspan></text>
+      <text x="${cx}" y="328" text-anchor="middle" class="m" font-size="11">Ziel ${this.fmt(circuit.roomTarget)}°</text>
     </g>`;
   }
 
@@ -467,10 +511,11 @@ class HeizungCard extends HTMLElement implements LovelaceCard {
   private renderStack(look: ReturnType<typeof statusLook>, tone: string): string {
     const demand = this._hass ? (numeric(this._hass, HEAT_PUMP.demand) ?? 0) : 0;
     const hk = CIRCUITS.map(
-      (c) => `<div class="hk" data-sheet="${c.key}" data-more="${c.flow}"><div class="lbl">${escape(c.name)}</div>
+      (c) => `<div class="hk" data-sheet="${c.key}" data-more="${c.meter.power}"><div class="lbl">${escape(c.name)}</div>
         <div class="sub">${c.label} · ${escape(this.label(c.mode))}</div>
-        <div class="big" style="margin-top:6px">${this.fmt(c.flow)}°</div>
-        <div class="sub">Raum ${this.fmt(c.room)}° · Ziel ${this.fmt(c.roomTarget)}°</div></div>`,
+        <div class="big" style="margin-top:6px">${this.kw(c.meter.power)} <span class="sub">kW</span></div>
+        <div class="sub"><span style="color:var(--hot)">${this.fmt(c.meter.supplyTemp, 0)}°</span> → <span style="color:var(--cold)">${this.fmt(c.meter.returnTemp, 0)}°</span> · ${this.fmt(c.meter.volumeFlow, 0)} l/h</div>
+        <div class="sub">Ist ${this.fmt(c.flow)}° · Raum ${this.fmt(c.room)}°</div></div>`,
     ).join("");
     const ww = "color-mix(in srgb, var(--hot) 38%, transparent)";
     return `<div class="stack">

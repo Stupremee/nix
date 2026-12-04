@@ -35,6 +35,10 @@ in
       accounts.${config.my.user.mainUser}.principals = cfg.principals;
     };
 
+    # The tailnet listeners need Tailscale IPs. Starting without them fails once,
+    # and rex-tailscale-serve (Requires= this unit) then never comes back.
+    systemd.services.rex-login-server.serviceConfig.ExecStartPre = "${config.services.tailscale.package}/bin/tailscale wait";
+
     # Holds the pkgs.superlogical.com pre-release token, needed to fetch the rex input.
     my.persist.files = [ "/etc/nix/netrc" ];
   };

@@ -112,10 +112,10 @@ in
 
     # When the kernel OOM-kills one runaway child, keep its service (t3code) running instead
     # of stopping it. Everything else the user manager starts is a preferred OOM victim.
-    systemd.user.extraConfig = ''
-      DefaultOOMPolicy=continue
-      DefaultOOMScoreAdjust=200
-    '';
+    systemd.user.settings.Manager = {
+      DefaultOOMPolicy = "continue";
+      DefaultOOMScoreAdjust = 200;
+    };
     systemd.user.slices.app = {
       overrideStrategy = "asDropin";
       sliceConfig.MemoryLow = "1536M";

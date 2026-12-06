@@ -12,12 +12,10 @@ let
 
   lldap-ha-auth = pkgs.callPackage ./lldap-ha-auth.nix { };
 
-  hassModule = "services/home-automation/home-assistant.nix";
-
   # Integrations that live in this directory, one per Modbus device.
   localComponent =
     domain:
-    pkgsUnstable.buildHomeAssistantComponent {
+    pkgs.buildHomeAssistantComponent {
       owner = "stu";
       inherit domain;
       inherit (importJSON ./${domain}/manifest.json) version;
@@ -25,11 +23,7 @@ let
     };
 in
 {
-  # Module and package from unstable together: 2026.8 moved `http` into UI storage
-  # and the unstable module dropped the matching options. Remove once on 26.11.
-  disabledModules = [ hassModule ];
   imports = [
-    "${flake.inputs.nixpkgs-unstable}/nixos/modules/${hassModule}"
     ./ha-mcp.nix
     ./technik-cards/module.nix
   ];
@@ -95,7 +89,6 @@ in
 
     services.home-assistant = {
       enable = true;
-      package = pkgsUnstable.home-assistant;
 
       extraPackages =
         python3Packages: with python3Packages; [
@@ -247,8 +240,10 @@ in
       };
     };
 
-    # Stable on purpose: ESPHome 2026.8 removed the built-in dashboard this service runs.
-    services.esphome.enable = true;
+    services.esphome = {
+      enable = true;
+      trustedDomains = [ "esp.stu-dev.me" ];
+    };
 
     services.zigbee2mqtt = {
       enable = true;

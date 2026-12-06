@@ -16,7 +16,7 @@ in
     with flake.inputs;
     [
       catppuccin.homeModules.catppuccin
-      nvf.homeManagerModules.default
+      nvf.homeModules.default
       nix-index-database.homeModules.nix-index
     ]
     ++ (attrValues (filterAttrs (name: _: name != "default") flake.inputs.self.homeModules));

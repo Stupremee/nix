@@ -12,15 +12,6 @@ let
   pkgsUnstable = import flake.inputs.nixpkgs-unstable {
     localSystem = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
-    overlays = [
-      (_: prev: {
-        direnv = prev.direnv.overrideAttrs (_: {
-          postPatch = ''
-            substituteInPlace GNUmakefile --replace-fail " -linkmode=external" ""
-          '';
-        });
-      })
-    ];
   };
 in
 {
@@ -59,11 +50,13 @@ in
             "https://cache.nixos.org/"
             "https://nix-community.cachix.org"
             "https://devenv.cachix.org"
+            "https://catppuccin.cachix.org"
           ];
 
           trusted-public-keys = [
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
             "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
+            "catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU="
           ];
 
           allowed-users = [ "root" ];

@@ -32,6 +32,7 @@ in
     services.paperless = {
       enable = true;
       passwordFile = toString config.age.secrets.paperlessPassword.path;
+      environmentFile = config.age.secrets.paperless-env.path;
       dataDir = if config.my.persist.enable then "/persist/var/lib/paperless" else "/var/lib/paperless";
 
       settings = {
@@ -44,6 +45,7 @@ in
         PAPERLESS_TASK_WORKERS = 1;
         PAPERLESS_THREADS_PER_WORKER = 1;
 
+        PAPERLESS_GOTENBERG_ENABLED = true;
         PAPERLESS_TIKA_ENABLED = true;
         PAPERLESS_TIKA_ENDPOINT = "http://127.0.0.1:${toString config.services.tika.port}";
         PAPERLESS_TIKA_GOTENBERG_ENDPOINT = "http://127.0.0.1:${toString config.services.gotenberg.port}";
@@ -52,7 +54,6 @@ in
         PAPERLESS_CONSUMER_ENABLE_ASN_BARCODE = true;
         PAPERLESS_CONSUMER_BARCODE_UPSCALE = "1.5";
         PAPERLESS_CONSUMER_BARCODE_DPI = 600;
-        PAPERLESS_CONSUMER_BARCODE_SCANNER = "ZXING";
 
         # Check mail every 5 minutes
         PAPERLESS_EMAIL_TASK_CRON = "*/5 * * * *";
@@ -61,13 +62,6 @@ in
         # PAPERLESS_SOCIALACCOUNT_PROVIDERS is provided by secret environment file
         PAPERLESS_DISABLE_REGULAR_LOGIN = true;
       };
-    };
-
-    systemd.services = {
-      paperless-consumer.serviceConfig.EnvironmentFile = config.age.secrets.paperless-env.path;
-      paperless-scheduler.serviceConfig.EnvironmentFile = config.age.secrets.paperless-env.path;
-      paperless-task-queue.serviceConfig.EnvironmentFile = config.age.secrets.paperless-env.path;
-      paperless-web.serviceConfig.EnvironmentFile = config.age.secrets.paperless-env.path;
     };
 
     my.oidc.clients.paperless = {
@@ -89,7 +83,7 @@ in
       {
         dynamicFilesFrom = ''
           mkdir -p ${path}/exported
-          ${path}/paperless-manage document_exporter ${path}/exported
+          ${getExe config.services.paperless.manage} document_exporter ${path}/exported
           echo ${path}/exported/
         '';
 

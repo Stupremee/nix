@@ -21,13 +21,16 @@ in
   config = mkMerge [
     (mkIf cfg.enable {
       home = {
-        packages = with pkgsUnstable; [
+        packages = [
+          pkgs.infisical
+        ]
+        ++ (with pkgsUnstable; [
           cloudflared
           mkcert
           attic-client
           nixd
           nixfmt
-        ];
+        ]);
 
         sessionPath = [
           "$HOME/.kimi-code/bin"

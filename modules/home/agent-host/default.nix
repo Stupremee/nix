@@ -47,6 +47,11 @@ in
       packages = [ pkgs.python3 ];
 
       sessionPath = mkBefore (map (directory: "$HOME/${directory}") userBinDirectories);
+
+      sessionVariables = {
+        INFISICAL_DOMAIN = "https://eu.infisical.com";
+        INFISICAL_AGENT_VAULT_PROXY_ADDRESS = "127.0.0.1:17323";
+      };
     };
 
     # NixOS sets the base PATH in 50-systemd-path.conf, after Home Manager's defaults.
@@ -56,6 +61,11 @@ in
           map (directory: "${config.home.homeDirectory}/${directory}") userBinDirectories ++ [ "\${PATH}" ]
         )
       }
+    '';
+
+    xdg.configFile."environment.d/65-infisical-agent-vault.conf".text = ''
+      INFISICAL_DOMAIN=https://eu.infisical.com
+      INFISICAL_AGENT_VAULT_PROXY_ADDRESS=127.0.0.1:17323
     '';
 
     programs.zsh = {

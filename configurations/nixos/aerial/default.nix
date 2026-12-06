@@ -43,6 +43,14 @@
       memoryMax = "93%";
     };
     rex.enable = true;
+    infisical-agent-vault = {
+      enable = true;
+      listenHost = "127.0.0.1";
+      instances.dww = {
+        port = 17323;
+        rekeyFile = ../../../secrets/infisical-agent-vault-dww.env.age;
+      };
+    };
     secure-boot.enable = true;
     fonts.enable = true;
     user.stu.enableHome = true;

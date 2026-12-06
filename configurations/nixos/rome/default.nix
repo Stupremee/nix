@@ -59,6 +59,16 @@
     unifi.enable = true;
     stremio.enable = true;
     trakt-mcp.enable = true;
+    infisical-agent-vault = {
+      enable = true;
+      # Listens on all interfaces: rome's firewall only trusts tailscale0, so
+      # local agents and aerobook over Tailscale reach it while LAN is blocked.
+      listenHost = null;
+      instances.dww = {
+        port = 17323;
+        rekeyFile = ../../../secrets/infisical-agent-vault-dww.env.age;
+      };
+    };
     brother-scan = {
       enable = true;
       printerAddress = "192.168.188.40";

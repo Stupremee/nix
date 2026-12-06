@@ -7,6 +7,7 @@ let
 in
 self: prev: {
   caddy = prev.callPackage "${packages}/caddy" { };
+  infisical = prev.callPackage "${packages}/infisical" { };
   sunspecModbusServer = prev.callPackage "${packages}/sunspec-modbus-server" { };
   direnv = prev.direnv.overrideAttrs (_: {
     postPatch = ''

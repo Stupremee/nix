@@ -54,7 +54,6 @@
     postfix.enable = true;
     oidc.enable = true;
     home-assistant.enable = true;
-    stirling-pdf.enable = true;
     niks3.enable = false;
     unifi.enable = true;
     stremio.enable = true;

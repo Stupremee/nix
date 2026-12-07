@@ -24,7 +24,6 @@
           "README.md"
           "LICENSE"
           "*.png"
-          "packages/caddy/src/*"
           "secrets/*"
         ];
       };

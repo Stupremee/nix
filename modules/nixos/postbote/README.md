@@ -31,10 +31,10 @@ with `imap.pinnedCertFile`.
 ## Account `proton`
 
 Bridge runs as `stu`'s user service (`my.protonmail-bridge`, vault key in `pass`). Mail goes out
-through Bridge's SMTP (STARTTLS on 1025, same password). Each send request sends a Pushover
-approval link (secrets `postbote-pushover-token`, `postbote-pushover-user`);
-`sudo postbote-ctl approve <id>` also works. Bridge's certificate (IMAP and SMTP) is pinned from
-`proton-bridge-cert.pem`. When Bridge generates a new one (new vault,
+through Bridge's SMTP (STARTTLS on 1025, same password). Each send request sends an approval
+link to Sidetone (Hark) through its webhook (secret `postbote-hark-webhook`, the
+`https://sidetone.page/hooks/whk_…` URL); `sudo postbote-ctl approve <id>` also works. Bridge's
+certificate (IMAP and SMTP) is pinned from `proton-bridge-cert.pem`. When Bridge generates a new one (new vault,
 re-login), `doctor` fails with a pinning error; refresh the file on rome:
 
 ```sh

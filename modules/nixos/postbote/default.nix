@@ -34,10 +34,7 @@ in
       ];
 
       # Approval links for send and unsubscribe requests.
-      notify.pushover = {
-        appTokenFile = config.age.secrets.postbote-pushover-token.path;
-        userKeyFile = config.age.secrets.postbote-pushover-user.path;
-      };
+      notify.hark.webhookUrlFile = config.age.secrets.postbote-hark-webhook.path;
 
       # Through Proton Bridge on loopback (my.protonmail-bridge), pinned to its self-signed cert.
       accounts.proton = {
@@ -84,8 +81,7 @@ in
     # Root-owned: systemd reads them for LoadCredential, postbote never touches the files.
     age.secrets = {
       postbote-proton-imap.rekeyFile = ../../../secrets/postbote-proton-imap.age;
-      postbote-pushover-token.rekeyFile = ../../../secrets/postbote-pushover-token.age;
-      postbote-pushover-user.rekeyFile = ../../../secrets/postbote-pushover-user.age;
+      postbote-hark-webhook.rekeyFile = ../../../secrets/postbote-hark-webhook.age;
     };
 
     my = {

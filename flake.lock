@@ -530,11 +530,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791544830,
-        "narHash": "sha256-Mh3myYseLZLb7hWbje2qoUCBVSNil5NJWPzLJnN2DHc=",
+        "lastModified": 1796720800,
+        "narHash": "sha256-aqKGxd7gEE8IvLV2gtLlYXGT6MbO3uxwygYc3y8MdGs=",
         "ref": "main",
-        "rev": "4f3e0327c791599130f9f4a6b4c57bd9f800eb86",
-        "revCount": 4,
+        "rev": "9696bb31e512900e98863568043be8b202a00159",
+        "revCount": 5,
         "type": "git",
         "url": "ssh://git@github.com/Stupremee/postbote"
       },

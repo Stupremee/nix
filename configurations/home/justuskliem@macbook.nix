@@ -14,10 +14,6 @@ in
       httpie
       fh
     ];
-    sessionVariables = {
-      INFISICAL_DOMAIN = "https://eu.infisical.com";
-      INFISICAL_AGENT_VAULT_PROXY_ADDRESS = "rome:17323";
-    };
   };
 
   my = {

@@ -91,11 +91,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796027149,
-        "narHash": "sha256-mAC2rAP0hCkKGYuoL1ZHcpDf8h9yn7IqIby9bxm4j2M=",
+        "lastModified": 1797551209,
+        "narHash": "sha256-vkD7xOWVbThfEDrvWJlNDrIMnnek3lUoT98+U+gsX2k=",
         "ref": "main",
-        "rev": "0300fafece427731e71192052e00683eaede82ec",
-        "revCount": 5354,
+        "rev": "e24c69345e119b7e4485b754deee6f55138be707",
+        "revCount": 5718,
         "type": "git",
         "url": "ssh://git@github.com/Stupremee/CLIProxyAPI"
       },

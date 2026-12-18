@@ -122,7 +122,11 @@ in
       inherit (cfg) port;
     };
 
-    systemd.services.cliproxyapi.serviceConfig.ExecStartPre = mkAfter [ "+${migrate}" ];
+    systemd.services.cliproxyapi.serviceConfig = {
+      ExecStartPre = mkAfter [ "+${migrate}" ];
+      # lumberjack calls fchownat on log rotation; redundant once cliproxyapi's flake module allows @chown.
+      SystemCallFilter = mkAfter [ "@chown" ];
+    };
 
     services.caddy.virtualHosts = {
       "http://:${toString apiProxyPort}".extraConfig = ''
